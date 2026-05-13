@@ -1,0 +1,13 @@
+FROM python:3.10-slim
+
+RUN pip install mlflow psycopg2-binary
+
+# Cria a pasta para os modelos
+RUN mkdir -p /mlflow/artifacts
+
+EXPOSE 5000
+
+CMD ["mlflow", "server", \
+     "--backend-store-uri", "postgresql://mlflow:mlflow@db:5432/mlflow", \
+     "--default-artifact-root", "/mlflow/artifacts", \
+     "--host", "0.0.0.0"]

@@ -1,0 +1,13 @@
+.pytest_cache/
+.venv/
+
+data/
+mlruns/
+deploy/mlflow_artifacts/
+deploy/postgres_data
+
+airflow/
+
+**/_pycache__/
+*.log
+*.pyc

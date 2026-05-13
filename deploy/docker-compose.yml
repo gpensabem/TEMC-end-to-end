@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # 1. Banco de Dados para os Metadados
+  db:
+    image: postgres:15
+    container_name: mlflow_db
+    restart: always
+    environment:
+      - POSTGRES_USER=mlflow
+      - POSTGRES_PASSWORD=mlflow
+      - POSTGRES_DB=mlflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+
+  # 2. O Servidor MLflow
+  mlflow:
+    build: 
+      context: ..
+      dockerfile: deploy/Dockerfile.mlflow
+    container_name: mlflow_server
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - BACKEND_STORE_URI=postgresql://mlflow:mlflow@db:5432/mlflow
+      - ARTIFACT_ROOT=/mlflow/artifacts
+    depends_on:
+      - db
+    volumes:
+      - ./mlflow_artifacts:/mlflow/artifacts
+
+  # 3. Sua API (Opcional por enquanto, mas já deixamos o espaço)
+  # api:
+  #   build:
+  #     context: ..
+  #     dockerfile: deploy/Dockerfile.api
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     - mlflow
