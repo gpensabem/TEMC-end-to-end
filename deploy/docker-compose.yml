@@ -24,20 +24,43 @@ services:
     restart: always
     ports:
       - "5000:5000"
-    environment:
-      - BACKEND_STORE_URI=postgresql://mlflow:mlflow@db:5432/mlflow
-      - ARTIFACT_ROOT=/mlflow/artifacts
     depends_on:
       - db
     volumes:
       - ./mlflow_artifacts:/mlflow/artifacts
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri postgresql://mlflow:mlflow@db:5432/mlflow
+      --default-artifact-root /mlflow/artifacts
+      --allowed-hosts *
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
 
-  # 3. Sua API (Opcional por enquanto, mas já deixamos o espaço)
-  # api:
-  #   build:
-  #     context: ..
-  #     dockerfile: deploy/Dockerfile.api
-  #   ports:
-  #     - "8000:8000"
-  #   depends_on:
-  #     - mlflow
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    container_name: mlflow_api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    depends_on:
+      - mlflow
+    volumes:
+      - ./mlflow_artifacts:/mlflow/artifacts
+
+  trainer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.train
+    container_name: mlflow_trainer
+    depends_on:
+      - mlflow
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./mlflow_artifacts:/mlflow/artifacts

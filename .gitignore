@@ -11,3 +11,5 @@ airflow/
 **/_pycache__/
 *.log
 *.pyc
+
+a fazer.txt

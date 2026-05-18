@@ -1,0 +1,20 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# 1. Instale as bibliotecas PRIMEIRO
+# Como essa linha não muda com frequência, o Docker vai usar o cache!
+RUN pip install --no-cache-dir \
+    mlflow \
+    pandas \
+    numpy \
+    scikit-learn \
+    optuna \
+    xgboost
+
+# 2. Copie o seu código DEPOIS
+# Agora, se você mudar o train.py, o Docker refaz apenas essa camada rápida, 
+# sem precisar baixar o pandas ou xgboost de novo.
+COPY . .
+
+CMD ["python", "src/train.py"]

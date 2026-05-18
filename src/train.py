@@ -4,12 +4,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_absolute_error
 from data_prep import load_data, clean_data, handle_outliers_iqr, split_features_target
 from pipelines import create_full_pipeline
+import os
 
-TRACKING_URI = "http://localhost:5000"
-EXPERIMENT = "CO2_Exhaustion_Optimization"
 
-mlflow.set_tracking_uri(TRACKING_URI)
-mlflow.set_experiment(EXPERIMENT)
 
 class CO2Trainer:
     def __init__(self, data_path, target_col, num_cols, cat_cols):
@@ -21,6 +18,10 @@ class CO2Trainer:
         # Atributos que serão preenchidos
         self.X_train, self.X_test, self.y_train, self.y_test = (None,) * 4
         self.study = None
+
+        tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "http://mlflow:5000")
+        mlflow.set_tracking_uri(tracking_uri)
+        print(f'conectado a {tracking_uri}')
 
     def prepare(self):
         """Encapsula a separação e limpeza dos dados."""
@@ -68,13 +69,18 @@ class CO2Trainer:
             self._save_best_model()
 
     def _save_best_model(self):
-        """Recupera os melhores parâmetros e salva o artefato final."""
         best_pipeline = create_full_pipeline(
             'xgboost', self.study.best_params, self.num_cols, self.cat_cols
         )
         best_pipeline.fit(self.X_train, self.y_train)
-        mlflow.sklearn.log_model(best_pipeline, "best_model_co2")
-        print(f"Melhor Modelo Salvo! MAE: {self.study.best_value}")
+        
+        # Adicionamos o registered_model_name aqui:
+        mlflow.sklearn.log_model(
+            sk_model=best_pipeline, 
+            artifact_path="best_model_co2",
+            registered_model_name="modelo_energia_co2" 
+        )
+        print(f"Melhor Modelo Salvo e Registrado! MAE: {self.study.best_value}")
 
 if __name__ == "__main__":
     # Configurações
@@ -86,6 +92,9 @@ if __name__ == "__main__":
     }
 
     # Execução limpa
-    trainer = CO2Trainer(**CONFIG)
-    trainer.prepare()
-    trainer.run_optimization(n_trials=30)
+    try:
+        trainer = CO2Trainer(**CONFIG)
+        trainer.prepare()
+        trainer.run_optimization(n_trials=30)
+    except:
+        print("falhou")
